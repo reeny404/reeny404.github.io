@@ -31,6 +31,7 @@ function useActions(): Action[] {
       { id: "plotplan", group: "이동", label: "PlotPlan 에디터 V2", keywords: "case plotplan editor konva 에디터 사례", run: () => router.push("/work/plotplan/") },
       { id: "chipnsoda", group: "이동", label: "ChipNSoDA 실시간 작업 상태", keywords: "case chipnsoda websocket 소켓 사례", run: () => router.push("/work/chipnsoda/") },
       { id: "miridih", group: "이동", label: "미리캔버스 저장과 결제 안정화", keywords: "case miridih miricanvas 미리디 사례", run: () => router.push("/work/miridih/") },
+      { id: "story", group: "이동", label: "지루하지 않은 이력서", keywords: "story resume 이력서 소개 이야기 슬라이드", run: () => router.push("/story/") },
       { id: "experience", group: "이동", label: "경력", keywords: "experience career 경력 회사", run: () => router.push("/#experience") },
       { id: "lab", group: "이동", label: "실험실", keywords: "lab 실험 데모 demo", run: () => router.push("/lab/") },
       { id: "blog", group: "이동", label: "블로그", keywords: "blog 블로그 글 기록 tistory 티스토리", run: () => router.push("/blog/") },

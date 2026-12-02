@@ -7,7 +7,8 @@
         "http://localhost/work/plotplan/index.html",
         "http://localhost/work/chipnsoda/index.html",
         "http://localhost/work/miridih/index.html",
-        "http://localhost/system/index.html"
+        "http://localhost/system/index.html",
+        "http://localhost/story/index.html"
       ],
       "numberOfRuns": 3
     },

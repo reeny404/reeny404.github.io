@@ -11,6 +11,7 @@ const posts = getPosts();
 const pages: { path: string; modified: string }[] = [
   { path: "/", modified: "2026-10-20" },
   ...Object.entries(caseStudies).map(([slug, c]) => ({ path: `/work/${slug}/`, modified: c.modified })),
+  { path: "/story/", modified: "2026-12-02" },
   { path: "/lab/", modified: "2026-10-20" },
   { path: "/system/", modified: "2026-10-20" },
   ...posts.map((p) => ({ path: `/blog/${p.slug}/`, modified: p.modified })),

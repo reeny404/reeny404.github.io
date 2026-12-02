@@ -1,0 +1,672 @@
+/*
+ * 장면마다 바탕색이 바뀌므로 stage 안에서 semantic 토큰을 다시 정의한다.
+ * 버튼과 MetricList 같은 공용 컴포넌트가 그 장면의 바탕에 맞는 색을 그대로 쓰게 하기 위함.
+ * 원래 값은 .story에서 --ink, --paper로 받아 두고 stage에서 참조한다 (같은 요소에서 서로를 참조하면 순환이 됨).
+ */
+.story {
+  --ink: var(--color-text);
+  --paper: var(--color-bg);
+  --story-sunken: var(--color-bg-sunken);
+  --story-raised: var(--color-bg-raised);
+  --story-accent: var(--color-accent);
+  --story-caution: var(--color-caution);
+  --story-coral: var(--color-decorative-coral);
+  --story-border: var(--color-border);
+  /* 연출 페이지의 장면 전환 시간. 사이트 공통 움직임(80–380ms)보다 길게 둔다 */
+  --story-scene: 700ms;
+}
+
+.stage {
+  --stage-bg: var(--paper);
+  position: relative;
+  height: calc(100svh - var(--header-height));
+  min-height: 36rem;
+  overflow: hidden;
+  background: var(--stage-bg);
+  color: var(--color-text);
+  transition: background-color var(--story-scene) var(--ease-in-out);
+  cursor: default;
+}
+
+.stage[data-scene="boring"] {
+  --stage-bg: var(--story-sunken);
+}
+
+/* 색 바탕 장면: 원래의 글자색이나 강조색을 바탕으로, 원래의 바탕색을 글자로 */
+.stage[data-scene="render"],
+.stage[data-scene="save"],
+.stage[data-scene="merge"] {
+  --color-bg: var(--stage-bg);
+  --color-text: var(--paper);
+  --color-text-muted: color-mix(in srgb, var(--paper) 84%, var(--stage-bg));
+  --color-border: color-mix(in srgb, var(--paper) 40%, var(--stage-bg));
+  --color-border-subtle: color-mix(in srgb, var(--paper) 22%, var(--stage-bg));
+  --color-accent: var(--paper);
+  --color-accent-soft: color-mix(in srgb, var(--paper) 14%, var(--stage-bg));
+  --color-bg-raised: color-mix(in srgb, var(--paper) 10%, var(--stage-bg));
+  --color-bg-sunken: color-mix(in srgb, var(--paper) 10%, var(--stage-bg));
+}
+
+.stage[data-scene="render"] {
+  --stage-bg: var(--ink);
+}
+
+.stage[data-scene="save"] {
+  --stage-bg: var(--story-accent);
+}
+
+.stage[data-scene="merge"] {
+  --stage-bg: var(--story-caution);
+}
+
+/* 강조색, 주의색 바탕은 섞은 보조 글자색이 작은 글자 대비 4.5:1에 못 미쳐 본문색을 그대로 씀 */
+.stage[data-scene="save"],
+.stage[data-scene="merge"] {
+  --color-text-muted: var(--paper);
+}
+
+/* ───────────── 장면 공통 ───────────── */
+
+.scene {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--space-7) + var(--space-4)) var(--gutter) calc(var(--space-8) + var(--space-4));
+  display: grid;
+  opacity: 0;
+  transform: translateY(3%);
+  visibility: hidden;
+  transition:
+    opacity var(--story-scene) var(--ease-out),
+    transform var(--story-scene) var(--ease-out),
+    visibility 0s linear var(--story-scene);
+}
+
+.scene[data-state="active"] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity var(--story-scene) var(--ease-out) calc(var(--story-scene) * 0.35),
+    transform var(--story-scene) var(--ease-out) calc(var(--story-scene) * 0.35),
+    visibility 0s;
+}
+
+.scene[data-state="past"] {
+  transform: translateY(-3%);
+}
+
+.head {
+  max-width: var(--width-content);
+  width: 100%;
+  margin-inline: auto;
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-muted);
+}
+
+.eyebrow s {
+  margin-right: var(--space-2);
+  text-decoration-thickness: 2px;
+}
+
+.title {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(1.875rem, 1.1rem + 3.4vw, 4.25rem);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+  min-height: calc(2em * var(--leading-display));
+}
+
+.caption {
+  margin: 0;
+  max-width: var(--width-prose);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+/* ───────────── 상단, 하단 조작 ───────────── */
+
+.topBar,
+.bottomBar {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-inline: var(--gutter);
+}
+
+.topBar {
+  top: var(--space-4);
+}
+
+.bottomBar {
+  bottom: var(--space-5);
+}
+
+.progress {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress li {
+  margin: 0;
+  width: var(--space-6);
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 22%, transparent);
+  transition: background-color var(--story-scene) var(--ease-out);
+}
+
+.progress li[data-done] {
+  background: var(--color-text);
+}
+
+.skip {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-thickness: 1px;
+  min-height: var(--space-6);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.skip:hover {
+  text-decoration-thickness: 2px;
+}
+
+.count {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.bottomBar [data-pulse] {
+  animation: nudge 2.4s var(--ease-in-out) 1.6s infinite;
+}
+
+@keyframes nudge {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  80% {
+    transform: translateX(var(--space-1));
+  }
+  90% {
+    transform: none;
+  }
+}
+
+/* ───────────── 01 지루한 이력서 ───────────── */
+
+.boring {
+  display: grid;
+  place-items: center;
+  align-content: center;
+}
+
+.paper {
+  position: relative;
+  width: min(38rem, 100%);
+  padding: var(--space-7) var(--space-7) var(--space-6);
+  background: var(--story-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-raised);
+  /* 일부러 고른 문서 편집기 기본 서체 */
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  transition:
+    transform var(--story-scene) var(--ease-in-out),
+    opacity var(--story-scene) var(--ease-in-out);
+}
+
+.docTitle {
+  margin: 0 0 var(--space-5);
+  text-align: center;
+  font-family: "Batang", "AppleMyungjo", "Times New Roman", serif;
+  font-size: var(--text-xl);
+  letter-spacing: 0.4em;
+}
+
+.docTable {
+  margin: 0 0 var(--space-5);
+  border-top: 1px solid var(--story-border);
+}
+
+.docTable div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  border-bottom: 1px solid var(--story-border);
+}
+
+.docTable dt {
+  padding: var(--space-2) var(--space-3);
+  background: var(--story-sunken);
+  text-align: center;
+}
+
+.docTable dd {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+.docHeading {
+  margin: 0 0 var(--space-2);
+  font-weight: var(--weight-bold);
+}
+
+.docList {
+  margin: 0;
+  padding-left: var(--space-5);
+  list-style: square;
+}
+
+.docList li {
+  transition:
+    transform var(--story-scene) var(--ease-in-out),
+    opacity var(--story-scene) var(--ease-in-out);
+  transform-origin: left center;
+}
+
+.textbox {
+  position: absolute;
+  top: calc(var(--space-6) * -1);
+  right: calc(var(--space-6) * -1);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--story-accent);
+  background: var(--story-raised);
+  transform: rotate(-2deg);
+}
+
+.textbox h2 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.25rem, 0.9rem + 1.6vw, 2rem);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: var(--space-1);
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: blink 1.1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.handle {
+  position: absolute;
+  width: var(--space-2);
+  height: var(--space-2);
+  border: 1px solid var(--story-accent);
+  border-radius: var(--radius-pill);
+  background: var(--story-raised);
+  translate: -50% -50%;
+}
+
+.handle[data-h="nw"] { left: 0; top: 0; }
+.handle[data-h="n"] { left: 50%; top: 0; }
+.handle[data-h="ne"] { left: 100%; top: 0; }
+.handle[data-h="e"] { left: 100%; top: 50%; }
+.handle[data-h="se"] { left: 100%; top: 100%; }
+.handle[data-h="s"] { left: 50%; top: 100%; }
+.handle[data-h="sw"] { left: 0; top: 100%; }
+.handle[data-h="w"] { left: 0; top: 50%; }
+
+/* 넘어갈 때: 종이는 아래로 떨어지고, 첫 역량 한 줄만 크게 끌려 올라감 */
+.scene[data-scene="boring"][data-state="past"] {
+  opacity: 1;
+  transform: none;
+  transition: visibility 0s linear calc(var(--story-scene) * 1.4);
+}
+
+.scene[data-scene="boring"][data-state="past"] .paper {
+  transform: translateY(70vh) rotate(-7deg);
+  opacity: 0;
+}
+
+.scene[data-scene="boring"][data-state="past"] [data-pull] {
+  transform: translateY(-40vh) scale(2.4);
+  opacity: 0;
+}
+
+/* ───────────── 02 render ───────────── */
+
+.render,
+.save,
+.merge {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-5);
+  min-height: 0;
+}
+
+.counter {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: clamp(2.75rem, 1.8rem + 5vw, 6.5rem);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+  /* 장식 coral을 장면 글자색과 섞어 라이트, 다크 모두 큰 글자 대비 3:1 이상 */
+  color: color-mix(in srgb, var(--story-coral) 70%, var(--color-text));
+}
+
+.counter[data-beat="fixed"] {
+  color: var(--color-text);
+}
+
+.unit {
+  font-size: var(--text-lg);
+  letter-spacing: normal;
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+}
+
+.canvas {
+  --story-flash: var(--story-coral);
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 8rem;
+  color: var(--color-text);
+}
+
+/* ───────────── 03 저장 ───────────── */
+
+.saves {
+  --cell: clamp(1.25rem, 0.8rem + 1.6vw, 2.25rem);
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(20, var(--cell));
+  gap: calc(var(--cell) * 0.35);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saves li {
+  margin: 0;
+  position: relative;
+  width: var(--cell);
+  height: var(--cell);
+}
+
+.saves li::before,
+.saves li::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity var(--duration-base) var(--ease-out) var(--d),
+    transform var(--duration-base) var(--ease-out) var(--d);
+}
+
+/* 로딩 고리 */
+.saves li::before {
+  border: 2px solid color-mix(in srgb, var(--color-text) 30%, transparent);
+  border-top-color: var(--color-text);
+  border-radius: var(--radius-pill);
+  animation: spin 0.9s linear infinite;
+}
+
+/* 완료 체크 */
+.saves li::after {
+  inset: 12% 37% 30% 37%;
+  border: solid var(--color-text);
+  border-width: 0 3px 3px 0;
+  opacity: 0;
+  transform: rotate(45deg) scale(0.4);
+}
+
+.saves li[data-s="done"]::before {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.saves li[data-s="done"]::after {
+  opacity: 1;
+  transform: rotate(45deg) scale(1);
+}
+
+/* 고친 뒤에도 실패한 저장: 끝없는 로딩 대신 멈춘 실패 표시 */
+.saves li[data-s="retry"]::before {
+  animation: none;
+  border-color: var(--color-text);
+  border-style: dashed;
+}
+
+.saves li[data-s="retry"]::after {
+  content: "!";
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  font-weight: var(--weight-bold);
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (max-width: 767px) {
+  .saves {
+    grid-template-columns: repeat(10, var(--cell));
+  }
+}
+
+/* ───────────── 04 머지 ───────────── */
+
+.flow {
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 46rem);
+  max-height: 100%;
+  overflow: visible;
+  color: var(--color-text);
+}
+
+.flow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.1s var(--ease-in-out);
+}
+
+.flow[data-beat] .branch {
+  stroke-dashoffset: 0;
+}
+
+.flow .develop {
+  transition-delay: 0s;
+}
+
+.flow[data-beat="broken"] .develop {
+  stroke-dashoffset: 0;
+  stroke-dasharray: 0.03 0.03;
+  transition: none;
+  animation: draw 0.9s var(--ease-in-out) both;
+}
+
+.flow[data-beat="passed"] .develop {
+  stroke-dashoffset: 0;
+  transition-delay: 0.2s;
+}
+
+@keyframes draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.dot {
+  fill: currentColor;
+}
+
+.endNode {
+  fill: var(--color-bg);
+  stroke: currentColor;
+  stroke-width: 4;
+  transition: fill var(--duration-slow) var(--ease-out);
+}
+
+.flow[data-beat="passed"] .endNode {
+  fill: currentColor;
+}
+
+.label,
+.result,
+.gateResult {
+  fill: currentColor;
+  font-size: 19px;
+  font-weight: var(--weight-semibold);
+}
+
+.result,
+.gateResult {
+  font-size: 21px;
+  font-weight: var(--weight-bold);
+}
+
+.gate {
+  opacity: 0;
+  transform: translateY(-12px);
+  transition:
+    opacity var(--duration-slow) var(--ease-out),
+    transform var(--duration-slow) var(--ease-out);
+}
+
+.gate rect {
+  fill: var(--color-bg);
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+.flow[data-beat="gate"] .gate,
+.flow[data-beat="caught"] .gate,
+.flow[data-beat="passed"] .gate {
+  opacity: 1;
+  transform: none;
+}
+
+.flow[data-beat="caught"] .gate rect {
+  stroke-dasharray: 6 5;
+}
+
+.flow[data-beat="passed"] .gate rect {
+  fill: currentColor;
+}
+
+/* ───────────── 05 마무리 ───────────── */
+
+.finale {
+  max-width: var(--width-content);
+  width: 100%;
+  margin-inline: auto;
+  display: grid;
+  gap: var(--space-5);
+  align-content: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (max-width: 767px) {
+  .label {
+    font-size: 26px;
+  }
+
+  .result,
+  .gateResult {
+    font-size: 28px;
+  }
+
+  .scene {
+    padding-top: calc(var(--space-7) + var(--space-2));
+  }
+
+  .textbox {
+    position: relative;
+    top: auto;
+    right: auto;
+    margin: calc(var(--space-6) * -1) 0 var(--space-5);
+    width: fit-content;
+  }
+
+  .paper {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-6) var(--space-5) var(--space-5);
+  }
+
+  .textbox {
+    order: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story {
+    --story-scene: 0ms;
+  }
+
+  .caret,
+  .saves li::before,
+  .bottomBar [data-pulse] {
+    animation: none;
+  }
+
+  .flow path,
+  .flow[data-beat="broken"] .develop {
+    animation: none;
+    transition: none;
+  }
+}
