@@ -14,21 +14,25 @@ import s from "./story.module.css";
  * 연출 페이지라 장면 전환은 디자인 원칙의 380ms보다 길게 둔다. 움직임 줄이기 설정에서는 각 장면의 마지막 상태만 보여 준다.
  */
 
-/** beats: 장면 안의 단계, at: 장면에 들어온 뒤 각 단계가 시작되는 시각(ms) */
+/**
+ * beats: 장면 안의 단계, at: 장면에 들어온 뒤 각 단계가 시작되는 시각(ms),
+ * tail: 마지막 단계가 시작된 뒤 움직임이 멈추기까지의 시간(ms). 이 시간이 지나야 장면이 끝난 것으로 봄
+ */
 const SCENES = [
-  { id: "boring", label: "지루한 이력서", beats: ["page"], at: [0] },
-  { id: "render", label: "render 호출 2,340회 → 1회", beats: ["click", "storm", "fixed"], at: [0, 1600, 5000] },
-  { id: "save", label: "저장 실패율 18% → 2%", beats: ["spin", "fail", "fixed"], at: [0, 1500, 4600] },
+  { id: "boring", label: "지루한 이력서", beats: ["page"], at: [0], tail: 0 },
+  { id: "render", label: "render 호출 2,340회 → 1회", beats: ["click", "storm", "fixed"], at: [0, 1600, 5000], tail: 1400 },
+  { id: "save", label: "저장 실패율 18% → 2%", beats: ["spin", "fail", "fixed"], at: [0, 1500, 4600], tail: 1200 },
   {
     id: "merge",
     label: "머지 결과를 MR에서 검사",
     beats: ["branches", "broken", "gate", "caught", "passed"],
     at: [0, 1700, 4300, 5500, 7100],
+    tail: 1300,
   },
-  { id: "end", label: "다시 쓴 이력서", beats: ["end"], at: [0] },
+  { id: "end", label: "다시 쓴 이력서", beats: ["end"], at: [0], tail: 0 },
 ] as const;
 
-type SceneProps = { active: boolean; beat: string; onRestart: () => void };
+type SceneProps = { active: boolean; beat: string };
 
 function isInteractive(target: EventTarget | null) {
   return target instanceof Element && target.closest("a, button, input, textarea, select, [contenteditable], dialog") !== null;
@@ -37,6 +41,8 @@ function isInteractive(target: EventTarget | null) {
 export function Story() {
   const [index, setIndex] = useState(0);
   const [beat, setBeat] = useState(0);
+  // 장면의 마지막 움직임까지 끝났는지. 끝나면 다음 버튼을 강조해 넘겨도 된다는 신호를 줌
+  const [settled, setSettled] = useState(true);
   // 장면에 들어올 때마다 key를 바꿔 연출을 처음부터 다시 재생
   const [runs, setRuns] = useState<number[]>(() => SCENES.map(() => 0));
   const lastBeat = SCENES[index].beats.length - 1;
@@ -46,6 +52,7 @@ export function Story() {
     setIndex(target);
     // 움직임 줄이기 설정이면 각 장면의 마지막 상태만 보여 줌
     setBeat(prefersReducedMotion() ? SCENES[target].beats.length - 1 : 0);
+    setSettled(false);
     setRuns((r) => r.map((v, i) => (i === target ? v + 1 : v)));
   }, []);
 
@@ -54,6 +61,12 @@ export function Story() {
     if (beat >= lastBeat) return;
     const { at } = SCENES[index];
     const t = setTimeout(() => setBeat((b) => b + 1), at[beat + 1] - at[beat]);
+    return () => clearTimeout(t);
+  }, [index, beat, lastBeat]);
+
+  useEffect(() => {
+    if (beat < lastBeat) return;
+    const t = setTimeout(() => setSettled(true), prefersReducedMotion() ? 0 : SCENES[index].tail);
     return () => clearTimeout(t);
   }, [index, beat, lastBeat]);
 
@@ -84,7 +97,13 @@ export function Story() {
     next();
   };
 
-  const last = index === SCENES.length - 1 && beat >= lastBeat;
+  const lastScene = index === SCENES.length - 1;
+  const scene = SCENES[index];
+  const total = scene.at[scene.at.length - 1] + scene.tail;
+  // 지금 단계가 시작될 때의 진행률에서 다음 단계가 시작될 때의 진행률까지 채움
+  const fillFrom = total ? scene.at[beat] / total : 1;
+  const fillTo = beat < lastBeat ? scene.at[beat + 1] / total : 1;
+  const fillMs = beat < lastBeat ? scene.at[beat + 1] - scene.at[beat] : scene.tail;
 
   return (
     <div className={s.story}>
@@ -102,7 +121,7 @@ export function Story() {
               inert={state !== "active"}
               aria-labelledby={`story-${scene.id}`}
             >
-              <Scene active={state === "active"} beat={scene.beats[i === index ? beat : 0]} onRestart={() => go(0)} />
+              <Scene active={state === "active"} beat={scene.beats[i === index ? beat : 0]} />
             </section>
           );
         })}
@@ -110,7 +129,14 @@ export function Story() {
         <div className={s.topBar}>
           <ol className={s.progress} aria-label="장면">
             {SCENES.map((scene, i) => (
-              <li key={scene.id} data-done={i <= index || undefined}>
+              <li key={scene.id} data-state={i < index ? "past" : i === index ? "active" : "future"}>
+                {i === index && (
+                  <span
+                    key={`${runs[i]}-${beat}`}
+                    className={s.fill}
+                    style={{ "--from": fillFrom, "--to": fillTo, "--dur": `${fillMs}ms` } as CSSProperties}
+                  />
+                )}
                 <span className="visually-hidden">
                   {i + 1}. {scene.label}
                   {i === index ? " (현재 장면)" : ""}
@@ -118,21 +144,34 @@ export function Story() {
               </li>
             ))}
           </ol>
-          <Link href="/" className={s.skip}>
-            이력서로 바로 보기 <span aria-hidden="true">→</span>
-          </Link>
+          {!lastScene && (
+            <Link href="/" className={s.skip}>
+              이력서로 바로 보기 <span aria-hidden="true">→</span>
+            </Link>
+          )}
         </div>
 
         <div className={s.bottomBar}>
-          <Button variant="ghost" size="sm" onClick={() => go(index - 1)} disabled={index === 0}>
-            <span aria-hidden="true">←</span> 이전
-          </Button>
+          {index > 0 ? (
+            <Button variant="ghost" size="sm" onClick={() => go(index - 1)}>
+              <span aria-hidden="true">←</span> 이전
+            </Button>
+          ) : (
+            <span aria-hidden="true" />
+          )}
           <span className={s.count} aria-hidden="true">
             {index + 1} / {SCENES.length}
           </span>
-          <Button variant="primary" size="sm" onClick={next} disabled={last} data-pulse={index === 0 || undefined}>
-            다음 <span aria-hidden="true">→</span>
-          </Button>
+          {lastScene ? (
+            <Button size="sm" onClick={() => go(0)}>
+              <span aria-hidden="true">↺</span> 처음부터
+            </Button>
+          ) : (
+            // 재생 중에는 한 단계씩 넘기는 보조 버튼, 장면이 끝나면 다음 장면으로 가는 주 버튼
+            <Button variant={settled ? "primary" : "ghost"} size="sm" onClick={next} data-pulse={settled || undefined}>
+              다음 <span aria-hidden="true">→</span>
+            </Button>
+          )}
         </div>
       </div>
       <p className="visually-hidden" aria-live="polite">
@@ -433,7 +472,7 @@ function SceneMerge(props: SceneProps) {
 
 /* ───────────── 05 다시 쓴 이력서 ───────────── */
 
-function SceneEnd({ onRestart }: SceneProps) {
+function SceneEnd() {
   return (
     <div className={s.finale}>
       <p className={s.eyebrow}>다시 쓴 이력서</p>
@@ -448,20 +487,14 @@ function SceneEnd({ onRestart }: SceneProps) {
           { label: "MR 검사 시간 (도입 직후)", before: "약 11분", after: "약 5분" },
         ]}
       />
-      <p className={s.caption}>수치마다 측정 조건과 해석 범위는 사례 페이지에 함께 적었습니다.</p>
+      <p className={s.caption}>
+        측정 조건과 해석 범위는 사례마다 적어 두었습니다. <Link href="/work/plotplan/#render">render 호출</Link> ·{" "}
+        <Link href="/work/miridih/">저장 실패율</Link> · <Link href="/work/plotplan/#lead">MR 검사</Link>
+      </p>
       <div className={s.actions}>
-        <Link href="/#work" className={buttonClass("primary")}>
-          사례 자세히 보기
+        <Link href="/" className={buttonClass("primary")}>
+          이력서 전체 보기 <span aria-hidden="true">→</span>
         </Link>
-        <Link href="/#experience" className={buttonClass()}>
-          경력 보기
-        </Link>
-        <a href={`mailto:${site.email}`} className={buttonClass()}>
-          메일 보내기
-        </a>
-        <Button variant="ghost" onClick={onRestart}>
-          처음부터 다시
-        </Button>
       </div>
     </div>
   );
