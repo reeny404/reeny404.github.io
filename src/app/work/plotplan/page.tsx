@@ -173,6 +173,71 @@ After   CanvasNode → isSelected: boolean
           <p className="prose">
             편집 데이터와 상태 변경, 저장 책임에 대한 팀 개발 규칙 문서화. ESLint에 코드와 의존성 규칙을 반영하고 MSW에서 정의하지 않은 요청을 차단하도록 설정. Playwright E2E 환경 도입. 반복해서 발견된 함정은 에디터 개발 가이드와 AI coding agent용 지침에 기록.
           </p>
+          <ChapterTitle>develop 빌드 깨짐을 MR 단계에서 차단</ChapterTitle>
+          <p className="prose">
+            FE 커밋 대부분을 AI 코딩 도구와 함께 작성하는 저장소. 각자 로컬 타입 검사를 통과한 두 브랜치가 합쳐진 develop에서만 빌드가 깨져 개발 서버 배포가 멈춘 사례가 계기. push 전 훅은 내 브랜치만 보기 때문에 막을 수 없던 문제.
+          </p>
+          <p className="prose">
+            MR CI가 대상 브랜치에 머지한 결과로 타입, 린트, 유닛, 빌드, E2E를 검사하도록 변경. 편집 권한을 뺀 리뷰 에이전트는 앱 코드가 바뀐 MR에서만 실행. 테스트 대상을 데이터 변환, 도메인 규칙, 계산으로 정한 문서와 ESLint 규칙을 두고 기존 테스트를 정리해 테스트 코드 3,731줄 순감. 유닛 병렬 실행과 E2E를 개발 서버 대신 빌드본으로 실행하도록 바꿔 검사 시간 단축.
+          </p>
+          <p className="prose">
+            MR마다 rebase와 재검사를 요구하는 semi-linear 머지 방식은 develop 머지가 60일에 280건인 상황이라 기각. 검사 job 분할과 CPU 증설은 다른 팀과 나눠 쓰는 runner 한도 때문에 제외.
+          </p>
+          <DataTable
+            caption="MR 파이프라인 실행 시간"
+            columns={["구간", "표본", "실행 시간"]}
+            numeric={[1, 2]}
+            rows={[
+              ["최적화 전", "2개", "545초, 770초"],
+              ["최적화 직후", "176개", { value: "중앙값 290초", result: true }],
+            ]}
+          />
+          <Note label="측정 조건">성공한 MR 파이프라인 중 120초 이상인 전체 검사만 집계. 구간은 최적화 커밋이 develop에 머지된 시각 기준.</Note>
+          <Note label="해석 범위" tone="caution">
+            최적화 전 표본이 2개뿐인 도입 직후 비교. 다음 달에는 중앙값이 473초로 다시 늘었고, 같은 설정에서도 실행 환경 속도가 갈리는 현상과 테스트 증가가 원인으로 확인되어 지속된 개선으로 보지 않음.
+          </Note>
+
+          <ChapterTitle>응답 변경을 화면 오류 전에 감지</ChapterTitle>
+          <p className="prose">
+            대시보드 응답의 키 이름이 바뀌자 타입 검사, 유닛, E2E를 모두 통과한 상태로 화면 전체 오류 발생. 원인은 응답 타입을 단언만 하는 API 호출, FE 타입으로 만든 mock, FE에 전달되지 않은 응답 변경, 해당 화면이 빠진 QA 체크리스트.
+          </p>
+          <p className="prose">
+            zod로 화면이 읽는 필드만 검사하고 타입은 스키마에서 추론. develop 서버에서는 오류를 던지고 운영에서는 경고만 남긴 뒤 화면 표시. 검사한 사본 대신 받은 원본을 넘겨, 다시 저장할 때 화면이 읽지 않는 서버 필드가 지워지지 않도록 처리.
+          </p>
+          <DataTable
+            caption="도입 시점 develop 실응답 검사"
+            columns={["항목", "결과"]}
+            numeric={[1]}
+            rows={[
+              ["FE 타입 그대로 만든 시나리오 스키마 통과", "241개 중 0개"],
+              ["스키마를 실제 응답에 맞춘 뒤 드러난 null 미처리", { value: "27개 파일 53곳", result: true }],
+            ]}
+          />
+          <Note label="해석 범위" tone="caution">
+            도입 시점에 드러낸 불일치이며 운영 장애 건수가 아님. 도입 뒤 한 달 동안 검사가 잡은 실제 응답 불일치는 1건.
+          </Note>
+
+          <ChapterTitle>파일 종류별 폴더를 FSD 레이어로 이관</ChapterTitle>
+          <p className="prose">
+            components, hooks, utils처럼 파일 종류로 나눈 폴더에서는 하위 코드가 에디터 코드를 직접 import해도 lint가 막지 못하는 구조. 메뉴 store의 순환 import로 앱이 뜨지 않는 장애까지 발생.
+          </p>
+          <p className="prose">
+            에디터를 widget 레이어로, UI kit과 API 타입을 shared 레이어로 옮기고 레이어 경계, deep import, 순환 import를 ESLint로 강제. 예외는 주석이 아닌 건수 파일로만 관리. 열린 MR이 없는 날을 골라 하루 안에 머지. 구 API, 타입 폴더를 남기자는 AI 추천안 대신 FSD 공식 문서를 근거로 옮기는 쪽 선택.
+          </p>
+          <DataTable
+            caption="이관 전후"
+            columns={["지표", "이관 전", "이관 후"]}
+            numeric={[1, 2]}
+            rows={[
+              ["구 구조 폴더의 ts, tsx 파일", "757개", { value: "0개", result: true }],
+              ["레이어 밖 에디터 코드 import", "69곳", { value: "0곳", result: true }],
+              ["실행 시점 순환 import", "1개", { value: "0개", result: true }],
+            ]}
+          />
+          <Note label="해석 범위" tone="caution">
+            빌드 시간과 번들 크기는 같은 기간의 기능 개발과 의존성 변경이 섞여 이관의 효과로 비교하지 않음.
+          </Note>
+
           <ChapterTitle>설계와 리뷰, 교육, 작업 배정</ChapterTitle>
           <p className="prose">
             본인을 포함한 FE 3인 팀의 설계와 코드 리뷰, 인턴 OJT와 평가, FE 채용 면접 담당. 기능명세와 설계 문서 작성을 교육 과정에 포함. 고객 피드백을 이슈로 구체화해 FE, AI, BE 작업으로 나누고 개발 주기와 우선순위에 따라 일정과 배포 조율.

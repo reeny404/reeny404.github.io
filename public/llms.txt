@@ -6,7 +6,7 @@
 
 ## 사례
 
-- [PlotPlan 에디터 V2](https://reeny404.github.io/work/plotplan/): D3/SVG 에디터를 React + Konva로 재설계. 선택 구독 범위 축소로 클릭당 CanvasNode render 2,340회 → 1회(장비 768개 mock), 재작성 후 CLS 회귀 0.168 → 0.003 복구(장비 96개 mock, Lighthouse desktop), 도면 인식 기능의 FE 계약 선개발, Frontend Lead 역할.
+- [PlotPlan 에디터 V2](https://reeny404.github.io/work/plotplan/): D3/SVG 에디터를 React + Konva로 재설계. 선택 구독 범위 축소로 클릭당 CanvasNode render 2,340회 → 1회(장비 768개 mock), 재작성 후 CLS 회귀 0.168 → 0.003 복구(장비 96개 mock, Lighthouse desktop), 도면 인식 기능의 FE 계약 선개발, Frontend Lead 역할(머지 결과로 검사하는 MR CI, zod 응답 스키마 검사, FSD 레이어 이관으로 레이어 밖 에디터 import 69곳 → 0곳).
 - [ChipNSoDA 실시간 작업 상태](https://reeny404.github.io/work/chipnsoda/): AI 반도체 Floor Plan 설계 도구에서 REST 이력과 STOMP/SockJS WebSocket 데이터를 하나의 화면 상태로 연결.
 - [미리캔버스 저장과 결제 안정화](https://reeny404.github.io/work/miridih/): 저장 실패율 18% → 2%, 초기 로딩 19초 → 4초, 결제 데이터 유실 월 12건 → 0건(당시 업무 기록 기준).
 
