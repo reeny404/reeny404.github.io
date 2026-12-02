@@ -178,12 +178,12 @@ const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 
 type RenderBeat = "click" | "storm" | "fixed";
 const RENDER_PLAN = [
-  [900, "storm"],
-  [4200, "fixed"],
+  [2000, "storm"],
+  [5300, "fixed"],
 ] as const;
 const RENDER_TOTAL = 2340;
 /** beat마다 캔버스 애니메이션이 끝나는 시각(ms). 그 뒤로는 그리지 않음 */
-const RENDER_LIMIT: Record<RenderBeat, number> = { click: 900, storm: 3200, fixed: 1400 };
+const RENDER_LIMIT: Record<RenderBeat, number> = { click: 2000, storm: 3200, fixed: 1400 };
 
 function SceneRender({ active }: SceneProps) {
   const beat = useBeats<RenderBeat>(active, "click", RENDER_PLAN);
@@ -304,10 +304,10 @@ function SceneRender({ active }: SceneProps) {
     <div className={s.render}>
       <header className={s.head}>
         <p className={s.eyebrow}>
-          <s>렌더링 최적화</s> PlotPlan 에디터 V2
+          <s>렌더링 최적화</s> 플랜트 공정설계 에디터 PlotPlan
         </p>
         <h2 id="story-render" className={s.title}>
-          {beat === "click" && "장비 하나를 눌렀습니다."}
+          {beat === "click" && "도면 위 장비 768개 중 하나를 클릭했습니다."}
           {beat === "storm" && "그런데 화면 전체가 다시 그려졌습니다."}
           {beat === "fixed" && "노드마다 자기 선택 여부만 구독하게 바꾸자, 1번."}
         </h2>
