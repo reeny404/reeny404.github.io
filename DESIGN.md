@@ -45,6 +45,7 @@
 | `RenderDemo` | `features/render-demo` | 구독 범위에 따른 render 횟수 비교 데모 |
 | `StaggerGrid` | `features/stagger-grid` | 누른 점부터 번지는 격자와 이징 비교 데모 |
 | `ScrollReveal` | `features/motion` | `[data-reveal]`이 화면에 들어올 때 아래에서 떠오르게 함. layout에 한 번 |
+| `Story` | `features/story` | `/story` 장면 페이지. 장면마다 semantic 토큰을 다시 정의해 공용 컴포넌트가 장면 바탕색을 따르고, 장면 전환은 380ms보다 긴 연출 예외 |
 
 ## 문구
 
