@@ -91,7 +91,7 @@ export function Timeline() {
       </div>
 
       <span className={s.counter} aria-hidden="true">
-        {total === 0 ? "도형을 움직이면 기록이 쌓여요" : `${at}/${total}`}
+        {total === 0 ? "도형을 옮겨 보세요" : `${at}/${total}`}
       </span>
     </div>
   );
