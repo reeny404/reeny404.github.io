@@ -314,7 +314,7 @@ function SceneRender({ active, ...props }: SceneProps) {
     <div className={s.render}>
       <header className={s.head}>
         <p className={s.eyebrow}>
-          이력서의 <s>렌더링 최적화</s> · PlotPlan 도면 편집기
+          이력서의 ‘렌더링 최적화’ · PlotPlan 도면 편집기
         </p>
         <h2 id="story-render" className={s.title}>
           {beat === "click" && "장비 하나를 클릭하면"}
@@ -356,7 +356,7 @@ function SceneSave(props: SceneProps) {
     <div className={s.save}>
       <header className={s.head}>
         <p className={s.eyebrow}>
-          이력서의 <s>저장 안정성 개선</s> · 미리캔버스 웹 디자인 도구
+          이력서의 ‘저장 안정성 개선’ · 미리캔버스 웹 디자인 도구
         </p>
         <h2 id="story-save" className={s.title}>
           {beat === "spin" && "저장 100번 중"}
@@ -387,7 +387,7 @@ function SceneMerge(props: SceneProps) {
     <div className={s.merge}>
       <header className={s.head}>
         <p className={s.eyebrow}>
-          이력서의 <s>CI/CD 구축</s> · PlotPlan 프론트엔드 팀
+          이력서의 ‘CI/CD 구축’ · PlotPlan 프론트엔드 팀
         </p>
         <h2 id="story-merge" className={s.title}>
           {beat === "branches" && "각자는 통과했는데"}

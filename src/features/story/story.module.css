@@ -112,10 +112,6 @@
   color: var(--color-text-muted);
 }
 
-.eyebrow s {
-  text-decoration-thickness: 2px;
-}
-
 .title {
   margin: 0;
   max-width: 22ch;
