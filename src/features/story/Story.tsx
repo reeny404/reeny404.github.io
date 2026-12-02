@@ -9,32 +9,26 @@ import s from "./story.module.css";
 
 /**
  * 지루한 이력서 한 장에서 시작해, 이력서의 흔한 한 줄을 실제 수치 장면으로 하나씩 바꿔 보여 주는 페이지.
- * 장면 안의 연출은 시간표(beat)대로 자동 재생되고, 장면 사이 이동만 사용자가 한다.
+ * 장면 안의 연출은 시간표(beat)대로 자동 재생된다.
+ * 다음으로 넘기면 연출 중에는 그 장면의 다음 beat로, 마지막 beat에서는 다음 장면으로 간다.
  * 연출 페이지라 장면 전환은 디자인 원칙의 380ms보다 길게 둔다. 움직임 줄이기 설정에서는 각 장면의 마지막 상태만 보여 준다.
  */
 
+/** beats: 장면 안의 단계, at: 장면에 들어온 뒤 각 단계가 시작되는 시각(ms) */
 const SCENES = [
-  { id: "boring", label: "지루한 이력서" },
-  { id: "render", label: "render 호출 2,340회 → 1회" },
-  { id: "save", label: "저장 실패율 18% → 2%" },
-  { id: "merge", label: "머지 결과를 MR에서 검사" },
-  { id: "end", label: "다시 쓴 이력서" },
+  { id: "boring", label: "지루한 이력서", beats: ["page"], at: [0] },
+  { id: "render", label: "render 호출 2,340회 → 1회", beats: ["click", "storm", "fixed"], at: [0, 1600, 5000] },
+  { id: "save", label: "저장 실패율 18% → 2%", beats: ["spin", "fail", "fixed"], at: [0, 1500, 4600] },
+  {
+    id: "merge",
+    label: "머지 결과를 MR에서 검사",
+    beats: ["branches", "broken", "gate", "caught", "passed"],
+    at: [0, 1700, 4300, 5500, 7100],
+  },
+  { id: "end", label: "다시 쓴 이력서", beats: ["end"], at: [0] },
 ] as const;
 
-type SceneProps = { active: boolean; onRestart: () => void };
-
-/** 장면이 활성화되면 plan의 시각마다 beat를 바꾼다. 움직임 줄이기 설정이면 마지막 beat로 바로 간다. */
-function useBeats<T extends string>(active: boolean, first: T, plan: readonly (readonly [number, T])[]) {
-  const [beat, setBeat] = useState<T>(first);
-  useEffect(() => {
-    if (!active) return;
-    const timers = prefersReducedMotion()
-      ? [setTimeout(() => setBeat(plan[plan.length - 1][1]), 0)]
-      : plan.map(([at, b]) => setTimeout(() => setBeat(b), at));
-    return () => timers.forEach(clearTimeout);
-  }, [active, plan]);
-  return beat;
-}
+type SceneProps = { active: boolean; beat: string; onRestart: () => void };
 
 function isInteractive(target: EventTarget | null) {
   return target instanceof Element && target.closest("a, button, input, textarea, select, [contenteditable], dialog") !== null;
@@ -42,14 +36,31 @@ function isInteractive(target: EventTarget | null) {
 
 export function Story() {
   const [index, setIndex] = useState(0);
+  const [beat, setBeat] = useState(0);
   // 장면에 들어올 때마다 key를 바꿔 연출을 처음부터 다시 재생
   const [runs, setRuns] = useState<number[]>(() => SCENES.map(() => 0));
+  const lastBeat = SCENES[index].beats.length - 1;
 
   const go = useCallback((next: number) => {
     const target = Math.max(0, Math.min(SCENES.length - 1, next));
     setIndex(target);
+    // 움직임 줄이기 설정이면 각 장면의 마지막 상태만 보여 줌
+    setBeat(prefersReducedMotion() ? SCENES[target].beats.length - 1 : 0);
     setRuns((r) => r.map((v, i) => (i === target ? v + 1 : v)));
   }, []);
+
+  // 자동 재생: 지금 단계가 시작된 때부터 다음 단계까지의 간격만큼 기다림. 사용자가 단계를 넘기면 그 시점부터 다시 셈
+  useEffect(() => {
+    if (beat >= lastBeat) return;
+    const { at } = SCENES[index];
+    const t = setTimeout(() => setBeat((b) => b + 1), at[beat + 1] - at[beat]);
+    return () => clearTimeout(t);
+  }, [index, beat, lastBeat]);
+
+  const next = useCallback(() => {
+    if (beat < lastBeat) setBeat(beat + 1);
+    else go(index + 1);
+  }, [beat, lastBeat, go, index]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -58,7 +69,7 @@ export function Story() {
       if (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable], dialog")) return;
       if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
         e.preventDefault();
-        go(index + 1);
+        next();
       } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
         e.preventDefault();
         go(index - 1);
@@ -66,14 +77,14 @@ export function Story() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, index]);
+  }, [go, index, next]);
 
   const onStageClick = (e: MouseEvent) => {
     if (isInteractive(e.target)) return;
-    if (index < SCENES.length - 1) go(index + 1);
+    next();
   };
 
-  const last = index === SCENES.length - 1;
+  const last = index === SCENES.length - 1 && beat >= lastBeat;
 
   return (
     <div className={s.story}>
@@ -91,7 +102,7 @@ export function Story() {
               inert={state !== "active"}
               aria-labelledby={`story-${scene.id}`}
             >
-              <Scene active={state === "active"} onRestart={() => go(0)} />
+              <Scene active={state === "active"} beat={scene.beats[i === index ? beat : 0]} onRestart={() => go(0)} />
             </section>
           );
         })}
@@ -119,7 +130,7 @@ export function Story() {
           <span className={s.count} aria-hidden="true">
             {index + 1} / {SCENES.length}
           </span>
-          <Button variant="primary" size="sm" onClick={() => go(index + 1)} disabled={last} data-pulse={index === 0 || undefined}>
+          <Button variant="primary" size="sm" onClick={next} disabled={last} data-pulse={index === 0 || undefined}>
             다음 <span aria-hidden="true">→</span>
           </Button>
         </div>
@@ -179,18 +190,13 @@ const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 
 /* ───────────── 02 render 2,340 → 1 ───────────── */
 
-type RenderBeat = "intro" | "click" | "storm" | "fixed";
-const RENDER_PLAN = [
-  [2600, "click"],
-  [4600, "storm"],
-  [7900, "fixed"],
-] as const;
+type RenderBeat = "click" | "storm" | "fixed";
 const RENDER_TOTAL = 2340;
 /** beat마다 캔버스 애니메이션이 끝나는 시각(ms). 그 뒤로는 그리지 않음 */
-const RENDER_LIMIT: Record<RenderBeat, number> = { intro: 0, click: 2000, storm: 3200, fixed: 1400 };
+const RENDER_LIMIT: Record<RenderBeat, number> = { click: 1600, storm: 3200, fixed: 1400 };
 
-function SceneRender({ active }: SceneProps) {
-  const beat = useBeats<RenderBeat>(active, "intro", RENDER_PLAN);
+function SceneRender({ active, ...props }: SceneProps) {
+  const beat = props.beat as RenderBeat;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const countRef = useRef<HTMLSpanElement>(null);
 
@@ -250,7 +256,7 @@ function SceneRender({ active }: SceneProps) {
             ctx.fillStyle = flash;
             ctx.fillRect(x, y, size, size);
           }
-          if (target && beat !== "intro" && (beat !== "click" || elapsed > 650)) {
+          if (target && (beat !== "click" || elapsed > 650)) {
             ctx.globalAlpha = 1;
             ctx.strokeStyle = flash;
             ctx.lineWidth = 2;
@@ -308,13 +314,12 @@ function SceneRender({ active }: SceneProps) {
     <div className={s.render}>
       <header className={s.head}>
         <p className={s.eyebrow}>
-          이력서에는 <s>렌더링 최적화</s> 한 줄로 썼던 일
+          이력서의 <s>렌더링 최적화</s> · PlotPlan 도면 편집기
         </p>
         <h2 id="story-render" className={s.title}>
-          {beat === "intro" && "플랜트 공정설계 도면을 그리는 웹 에디터를 만들었습니다."}
-          {beat === "click" && "도면 위 장비 하나를 클릭하자,"}
+          {beat === "click" && "장비 하나를 클릭하면"}
           {beat === "storm" && "화면 전체가 다시 그려졌습니다."}
-          {beat === "fixed" && "노드마다 자기 선택 여부만 구독하게 바꾸자, 1번."}
+          {beat === "fixed" && "고친 뒤에는 1번."}
         </h2>
         <p className={s.counter} data-beat={beat}>
           <span ref={countRef}>0</span>
@@ -331,12 +336,7 @@ function SceneRender({ active }: SceneProps) {
 
 /* ───────────── 03 저장 실패 18% → 2% ───────────── */
 
-type SaveBeat = "intro" | "spin" | "fail" | "fixed";
-const SAVE_PLAN = [
-  [2600, "spin"],
-  [4200, "fail"],
-  [7500, "fixed"],
-] as const;
+type SaveBeat = "spin" | "fail" | "fixed";
 
 /** 끝나지 않는 저장 18개와, 고친 뒤에도 실패하는 2개. 화면에 고르게 흩어지도록 고른 고정 위치 */
 const STUCK = new Set([3, 11, 17, 24, 29, 36, 42, 47, 55, 58, 63, 71, 76, 82, 88, 90, 95, 99]);
@@ -344,10 +344,10 @@ const STILL_FAILING = new Set([29, 76]);
 /** 완료되는 순서. 칸 번호를 섞은 고정 값이라 서버와 클라이언트 렌더가 같다 */
 const ORDER = Array.from({ length: 100 }, (_, i) => (i * 37) % 100);
 
-function SceneSave({ active }: SceneProps) {
-  const beat = useBeats<SaveBeat>(active, "intro", SAVE_PLAN);
+function SceneSave(props: SceneProps) {
+  const beat = props.beat as SaveBeat;
   const stateOf = (i: number) => {
-    if (beat === "intro" || beat === "spin") return "spin";
+    if (beat === "spin") return "spin";
     if (!STUCK.has(i)) return "done";
     if (beat === "fail") return "spin";
     return STILL_FAILING.has(i) ? "retry" : "done";
@@ -356,13 +356,12 @@ function SceneSave({ active }: SceneProps) {
     <div className={s.save}>
       <header className={s.head}>
         <p className={s.eyebrow}>
-          이력서에는 <s>저장 안정성 개선</s> 한 줄로 썼던 일
+          이력서의 <s>저장 안정성 개선</s> · 미리캔버스 웹 디자인 도구
         </p>
         <h2 id="story-save" className={s.title}>
-          {beat === "intro" && "미리캔버스는 웹에서 디자인을 만드는 도구입니다."}
-          {beat === "spin" && "저장 버튼을 100번 누르면,"}
-          {beat === "fail" && "18번은 로딩이 끝나지 않았습니다."}
-          {beat === "fixed" && "저장을 단계로 나눠 실패 지점을 찾자, 2번."}
+          {beat === "spin" && "저장 100번 중"}
+          {beat === "fail" && "18번은 끝나지 않았습니다."}
+          {beat === "fixed" && "고친 뒤에는 2번."}
         </h2>
         <p className={s.caption} data-pending={beat !== "fixed" || undefined}>
           미리캔버스 저장 실패율 18% → 2%. 저장 관련 VOC 비중은 25% → 6%. 남은 2%는 끝없는 로딩 대신 실패로 끝나 다시 시도할 수 있음.
@@ -379,29 +378,21 @@ function SceneSave({ active }: SceneProps) {
 
 /* ───────────── 04 머지 결과 검사 ───────────── */
 
-type MergeBeat = "intro" | "branches" | "broken" | "gate" | "caught" | "passed";
-const MERGE_PLAN = [
-  [2600, "branches"],
-  [4300, "broken"],
-  [7000, "gate"],
-  [8200, "caught"],
-  [9800, "passed"],
-] as const;
+type MergeBeat = "branches" | "broken" | "gate" | "caught" | "passed";
 
-function SceneMerge({ active }: SceneProps) {
-  const beat = useBeats<MergeBeat>(active, "intro", MERGE_PLAN);
+function SceneMerge(props: SceneProps) {
+  const beat = props.beat as MergeBeat;
   const gated = beat === "gate" || beat === "caught" || beat === "passed";
   return (
     <div className={s.merge}>
       <header className={s.head}>
         <p className={s.eyebrow}>
-          이력서에는 <s>CI/CD 구축</s> 한 줄로 썼던 일
+          이력서의 <s>CI/CD 구축</s> · PlotPlan 프론트엔드 팀
         </p>
         <h2 id="story-merge" className={s.title}>
-          {beat === "intro" && "프론트엔드 세 명이 각자 만든 기능을 하나로 합칠 때였습니다."}
-          {beat === "branches" && "두 브랜치 모두 타입 검사를 통과했는데,"}
-          {beat === "broken" && "합치자 develop 빌드가 깨졌습니다."}
-          {gated && "그래서 합친 결과를 MR에서 먼저 검사합니다."}
+          {beat === "branches" && "각자는 통과했는데"}
+          {beat === "broken" && "합치자 깨졌습니다."}
+          {gated && "그래서 합친 결과를 먼저 검사합니다."}
         </h2>
         <p className={s.caption} data-pending={beat !== "passed" || undefined}>
           대상 브랜치에 머지한 결과로 타입, 린트, 유닛, 빌드, E2E 검사. MR 검사 약 11분 → 5분은 도입 직후 기준이며 이후 다시 늘어남. 테스트 코드 3,731줄 순감.
