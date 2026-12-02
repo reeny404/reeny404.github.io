@@ -154,9 +154,11 @@ function SceneBoring() {
         </dl>
         <p className={s.docHeading}>주요 역량</p>
         <ul className={s.docList}>
-          <li data-pull>렌더링 최적화</li>
-          <li>저장 안정성 개선</li>
-          <li>CI/CD 구축</li>
+          <li data-pull data-mark>
+            렌더링 최적화
+          </li>
+          <li data-mark>저장 안정성 개선</li>
+          <li data-mark>CI/CD 구축</li>
           <li>원활한 커뮤니케이션</li>
         </ul>
         <div className={s.textbox}>
@@ -168,6 +170,7 @@ function SceneBoring() {
           ))}
         </div>
       </div>
+      <p className={s.intro}>그래서 이 중 세 줄을, 실제로 한 일로 다시 써 봤습니다. (1분)</p>
     </div>
   );
 }
@@ -176,17 +179,18 @@ const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 
 /* ───────────── 02 render 2,340 → 1 ───────────── */
 
-type RenderBeat = "click" | "storm" | "fixed";
+type RenderBeat = "intro" | "click" | "storm" | "fixed";
 const RENDER_PLAN = [
-  [2000, "storm"],
-  [5300, "fixed"],
+  [2600, "click"],
+  [4600, "storm"],
+  [7900, "fixed"],
 ] as const;
 const RENDER_TOTAL = 2340;
 /** beat마다 캔버스 애니메이션이 끝나는 시각(ms). 그 뒤로는 그리지 않음 */
-const RENDER_LIMIT: Record<RenderBeat, number> = { click: 2000, storm: 3200, fixed: 1400 };
+const RENDER_LIMIT: Record<RenderBeat, number> = { intro: 0, click: 2000, storm: 3200, fixed: 1400 };
 
 function SceneRender({ active }: SceneProps) {
-  const beat = useBeats<RenderBeat>(active, "click", RENDER_PLAN);
+  const beat = useBeats<RenderBeat>(active, "intro", RENDER_PLAN);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const countRef = useRef<HTMLSpanElement>(null);
 
@@ -238,7 +242,7 @@ function SceneRender({ active }: SceneProps) {
           }
           const x = ox + c * cell;
           const y = oy + r * cell;
-          ctx.globalAlpha = target && beat !== "click" ? 1 : 0.2 + (1 - 0.2) * heat * 0.6;
+          ctx.globalAlpha = target && (beat === "storm" || beat === "fixed") ? 1 : 0.2 + (1 - 0.2) * heat * 0.6;
           ctx.fillStyle = ink;
           ctx.fillRect(x, y, size, size);
           if (heat > 0) {
@@ -246,7 +250,7 @@ function SceneRender({ active }: SceneProps) {
             ctx.fillStyle = flash;
             ctx.fillRect(x, y, size, size);
           }
-          if (target && (beat !== "click" || elapsed > 650)) {
+          if (target && beat !== "intro" && (beat !== "click" || elapsed > 650)) {
             ctx.globalAlpha = 1;
             ctx.strokeStyle = flash;
             ctx.lineWidth = 2;
@@ -304,18 +308,19 @@ function SceneRender({ active }: SceneProps) {
     <div className={s.render}>
       <header className={s.head}>
         <p className={s.eyebrow}>
-          <s>렌더링 최적화</s> 플랜트 공정설계 에디터 PlotPlan
+          이력서에는 <s>렌더링 최적화</s> 한 줄로 썼던 일
         </p>
         <h2 id="story-render" className={s.title}>
-          {beat === "click" && "도면 위 장비 768개 중 하나를 클릭했습니다."}
-          {beat === "storm" && "그런데 화면 전체가 다시 그려졌습니다."}
+          {beat === "intro" && "플랜트 공정설계 도면을 그리는 웹 에디터를 만들었습니다."}
+          {beat === "click" && "도면 위 장비 하나를 클릭하자,"}
+          {beat === "storm" && "화면 전체가 다시 그려졌습니다."}
           {beat === "fixed" && "노드마다 자기 선택 여부만 구독하게 바꾸자, 1번."}
         </h2>
         <p className={s.counter} data-beat={beat}>
           <span ref={countRef}>0</span>
           <span className={s.unit}>회 render 호출</span>
         </p>
-        <p className={s.caption}>
+        <p className={s.caption} data-pending={beat !== "fixed" || undefined}>
           장비 768개, 노드 1,675개 mock에서 장비 1개를 클릭했을 때의 CanvasNode render 호출 합계. 수정 전 2,340회, 수정 후 1회.
         </p>
       </header>
@@ -326,10 +331,11 @@ function SceneRender({ active }: SceneProps) {
 
 /* ───────────── 03 저장 실패 18% → 2% ───────────── */
 
-type SaveBeat = "spin" | "fail" | "fixed";
+type SaveBeat = "intro" | "spin" | "fail" | "fixed";
 const SAVE_PLAN = [
-  [1300, "fail"],
-  [4600, "fixed"],
+  [2600, "spin"],
+  [4200, "fail"],
+  [7500, "fixed"],
 ] as const;
 
 /** 끝나지 않는 저장 18개와, 고친 뒤에도 실패하는 2개. 화면에 고르게 흩어지도록 고른 고정 위치 */
@@ -339,9 +345,9 @@ const STILL_FAILING = new Set([29, 76]);
 const ORDER = Array.from({ length: 100 }, (_, i) => (i * 37) % 100);
 
 function SceneSave({ active }: SceneProps) {
-  const beat = useBeats<SaveBeat>(active, "spin", SAVE_PLAN);
+  const beat = useBeats<SaveBeat>(active, "intro", SAVE_PLAN);
   const stateOf = (i: number) => {
-    if (beat === "spin") return "spin";
+    if (beat === "intro" || beat === "spin") return "spin";
     if (!STUCK.has(i)) return "done";
     if (beat === "fail") return "spin";
     return STILL_FAILING.has(i) ? "retry" : "done";
@@ -350,18 +356,19 @@ function SceneSave({ active }: SceneProps) {
     <div className={s.save}>
       <header className={s.head}>
         <p className={s.eyebrow}>
-          <s>저장 안정성 개선</s> 미리캔버스
+          이력서에는 <s>저장 안정성 개선</s> 한 줄로 썼던 일
         </p>
         <h2 id="story-save" className={s.title}>
-          {beat === "spin" && "저장 버튼을 100번 눌렀습니다."}
+          {beat === "intro" && "미리캔버스는 웹에서 디자인을 만드는 도구입니다."}
+          {beat === "spin" && "저장 버튼을 100번 누르면,"}
           {beat === "fail" && "18번은 로딩이 끝나지 않았습니다."}
           {beat === "fixed" && "저장을 단계로 나눠 실패 지점을 찾자, 2번."}
         </h2>
-        <p className={s.caption}>
+        <p className={s.caption} data-pending={beat !== "fixed" || undefined}>
           미리캔버스 저장 실패율 18% → 2%. 저장 관련 VOC 비중은 25% → 6%. 남은 2%는 끝없는 로딩 대신 실패로 끝나 다시 시도할 수 있음.
         </p>
       </header>
-      <ul className={s.saves} aria-hidden="true">
+      <ul className={s.saves} data-beat={beat} aria-hidden="true">
         {ORDER.map((order, i) => (
           <li key={i} data-s={stateOf(i)} style={{ "--d": `${order * 9}ms` } as CSSProperties} />
         ))}
@@ -372,29 +379,31 @@ function SceneSave({ active }: SceneProps) {
 
 /* ───────────── 04 머지 결과 검사 ───────────── */
 
-type MergeBeat = "branches" | "broken" | "gate" | "caught" | "passed";
+type MergeBeat = "intro" | "branches" | "broken" | "gate" | "caught" | "passed";
 const MERGE_PLAN = [
-  [1700, "broken"],
-  [4400, "gate"],
-  [5600, "caught"],
-  [7200, "passed"],
+  [2600, "branches"],
+  [4300, "broken"],
+  [7000, "gate"],
+  [8200, "caught"],
+  [9800, "passed"],
 ] as const;
 
 function SceneMerge({ active }: SceneProps) {
-  const beat = useBeats<MergeBeat>(active, "branches", MERGE_PLAN);
+  const beat = useBeats<MergeBeat>(active, "intro", MERGE_PLAN);
   const gated = beat === "gate" || beat === "caught" || beat === "passed";
   return (
     <div className={s.merge}>
       <header className={s.head}>
         <p className={s.eyebrow}>
-          <s>CI/CD 구축</s> PlotPlan · Frontend Lead
+          이력서에는 <s>CI/CD 구축</s> 한 줄로 썼던 일
         </p>
         <h2 id="story-merge" className={s.title}>
-          {beat === "branches" && "두 브랜치 모두 타입 검사를 통과했습니다."}
-          {beat === "broken" && "그런데 합치자 develop 빌드가 깨졌습니다."}
+          {beat === "intro" && "프론트엔드 세 명이 각자 만든 기능을 하나로 합칠 때였습니다."}
+          {beat === "branches" && "두 브랜치 모두 타입 검사를 통과했는데,"}
+          {beat === "broken" && "합치자 develop 빌드가 깨졌습니다."}
           {gated && "그래서 합친 결과를 MR에서 먼저 검사합니다."}
         </h2>
-        <p className={s.caption}>
+        <p className={s.caption} data-pending={beat !== "passed" || undefined}>
           대상 브랜치에 머지한 결과로 타입, 린트, 유닛, 빌드, E2E 검사. MR 검사 약 11분 → 5분은 도입 직후 기준이며 이후 다시 늘어남. 테스트 코드 3,731줄 순감.
         </p>
       </header>
