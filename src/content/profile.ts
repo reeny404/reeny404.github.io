@@ -23,6 +23,7 @@ export const experience = [
       "PlotPlan 에디터 V2의 document store와 command 구조, 좌표 계산과 저장 경로 설계와 구현",
       "선택 렌더링 병목 진단과 재작성 후 레이아웃 회귀 복구",
       "도면 인식 기능의 FE 계약 제안과 MSW 기반 선개발",
+      "머지 결과로 검사하는 MR CI, zod 응답 스키마 검사, FSD 레이어 이관과 경계 lint 도입",
       "ChipNSoDA의 REST 이력과 실시간 작업 상태 연결, 설계 파일과 역할별 관리 화면 구현",
     ],
   },

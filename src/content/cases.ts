@@ -21,7 +21,7 @@ export const caseStudies = {
   plotplan: {
     title: "PlotPlan 에디터 V2",
     published: "2026-10-15",
-    modified: "2026-10-19",
+    modified: "2026-12-02",
     description:
       "D3/SVG 에디터를 React + Konva로 재설계하며 document store와 command 구조, 좌표 계산과 저장 경로를 정리하고 재작성 후 회귀를 측정해 복구한 사례.",
   },
@@ -83,12 +83,21 @@ export const selectedWork: CaseSummary[] = [
     context: "애자일소다 Frontend Lead · 2026.01 ~ 현재",
     headline: "개발 규칙을 문서와 자동 검사에 함께 반영",
     summary: [
-      "팀 규칙을 문서에서 끝내지 않고 ESLint, MSW 요청 차단, Playwright E2E로 자동 검사",
+      "각자 통과한 두 브랜치가 합쳐진 develop에서만 빌드가 깨지던 문제를 대상 브랜치에 머지한 결과로 검사하는 MR CI로 차단",
+      "응답 키 변경이 타입 검사와 테스트를 모두 통과해 화면 전체 오류로 이어진 원인을 찾고 zod로 화면이 읽는 필드만 응답 검사",
+      "파일 종류별 폴더의 757개 파일을 FSD 레이어로 옮기고 레이어 경계와 순환 import를 ESLint로 차단",
       "FE 3인 팀의 설계와 코드 리뷰, 인턴 교육, 채용 면접",
-      "고객 피드백을 FE, AI, BE 작업으로 나누고 일정과 배포 조율",
     ],
     description: "",
-    tags: ["ESLint", "MSW", "Playwright", "코드 리뷰", "인턴 OJT"],
+    metrics: [
+      { label: "MR 검사 시간 (도입 직후)", before: "약 11분", after: "약 5분" },
+      { label: "레이어 밖 에디터 코드 import", before: "69곳", after: "0곳" },
+    ],
+    note: {
+      label: "해석 범위",
+      text: "MR 검사 시간은 도입 직후 기준. 이후 실행 환경 속도 차이와 테스트 증가로 다시 늘어 지속된 개선으로 보지 않음.",
+    },
+    tags: ["GitLab CI", "zod", "ESLint", "FSD", "코드 리뷰"],
     linkLabel: "Frontend Lead 역할",
   },
   {
