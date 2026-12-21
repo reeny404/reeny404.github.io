@@ -1,4 +1,5 @@
-export type Metric = { label: string; before: string; after: string };
+/** note: 수치 이름 옆 i 아이콘에 hover하거나 포커스하면 보이는 해석 범위 */
+export type Metric = { label: string; before: string; after: string; note?: { label: string; text: string } };
 
 export type CaseSummary = {
   slug: "plotplan" | "chipnsoda" | "miridih";
@@ -10,7 +11,6 @@ export type CaseSummary = {
   description: string;
   metrics?: Metric[];
   tags?: string[];
-  note?: { label: string; text: string };
   /** 같은 사례 안의 장(chapter)으로 연결 */
   anchor?: string;
   linkLabel: string;
@@ -91,14 +91,18 @@ export const selectedWork: CaseSummary[] = [
     ],
     description: "",
     metrics: [
-      { label: "MR 검사 시간 (도입 직후)", before: "약 11분", after: "약 5분" },
+      {
+        label: "MR 검사 시간 (도입 직후)",
+        before: "약 11분",
+        after: "약 5분",
+        note: {
+          label: "해석 범위",
+          text: "MR 검사 시간은 도입 직후 기준. 이후 실행 환경 속도 차이와 테스트 증가로 다시 늘어 지속된 개선으로 보지 않음. unit 시간은 시점마다 job 하나씩 비교한 값.",
+        },
+      },
       { label: "CI unit 테스트 (환경 분리 전후)", before: "232초", after: "185초" },
       { label: "레이어 밖 에디터 코드 import", before: "69곳", after: "0곳" },
     ],
-    note: {
-      label: "해석 범위",
-      text: "MR 검사 시간은 도입 직후 기준. 이후 실행 환경 속도 차이와 테스트 증가로 다시 늘어 지속된 개선으로 보지 않음. unit 시간은 시점마다 job 하나씩 비교한 값.",
-    },
     tags: ["GitLab CI", "zod", "ESLint", "FSD", "코드 리뷰"],
     linkLabel: "Frontend Lead 역할",
   },

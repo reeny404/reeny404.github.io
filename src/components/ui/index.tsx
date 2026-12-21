@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { Metric as MetricData } from "@/content/cases";
+import { InfoTip } from "./InfoTip";
 import s from "./ui.module.css";
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
@@ -13,7 +14,10 @@ export function MetricList({ items, inline }: { items: MetricData[]; inline?: bo
     <dl className={cx(s.metricList, inline && s.metricInline)}>
       {items.map((m) => (
         <div className={s.metric} key={m.label}>
-          <dt>{m.label}</dt>
+          <dt>
+            {m.label}
+            {m.note && <InfoTip label={m.note.label}>{m.note.text}</InfoTip>}
+          </dt>
           <dd>
             <span className={s.before}>{m.before}</span>
             <span className={s.arrow} aria-hidden="true">

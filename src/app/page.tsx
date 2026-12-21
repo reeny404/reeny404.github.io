@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { JsonLd } from "@/components/site/JsonLd";
 import { Eyebrow, MetricList, Note, TagList } from "@/components/ui";
-import { InfoTip } from "@/components/ui/InfoTip";
 import { selectedWork } from "@/content/cases";
 import { education, experience, sideProjects, site, skills } from "@/content/profile";
 import { HeroHeadline } from "@/features/editor/HeroHeadline";
@@ -88,7 +87,6 @@ export default function Home() {
                   <div className={s.workSide}>
                     {w.metrics && <MetricList items={w.metrics} />}
                     {w.tags && <TagList items={w.tags} label="사용 기술" />}
-                    {w.note && <InfoTip label={w.note.label}>{w.note.text}</InfoTip>}
                   </div>
                 </li>
               );
