@@ -239,7 +239,7 @@ After   CanvasNode → isSelected: boolean
             ]}
           />
           <Note label="해석 범위" tone="caution">
-            도입 시점에 드러낸 불일치이며 운영 장애 건수가 아님. 도입 뒤 한 달 동안 검사가 잡은 실제 응답 불일치는 1건. 12월에 BE가 예상하지 않은 null을 보냈을 때는 develop 빌드가 로딩에서 멈춰 바로 드러났고 운영 빌드는 경고만 남김.
+            도입 시점에 드러낸 불일치이며 운영 장애 건수가 아님. 도입 뒤 한 달 동안 검사가 잡은 실제 응답 불일치는 1건. 12월에 BE가 예상하지 않은 null을 보냈을 때는 develop 서버에서 오류로 바로 드러나 고쳤고, release 브랜치에 들어가기 전이라 고객사에는 나가지 않음.
           </Note>
 
           <ChapterTitle>파일 종류별 폴더를 FSD 레이어로 이관</ChapterTitle>
