@@ -14,7 +14,7 @@
 }
 
 .list {
-  margin: 0 0 var(--space-9);
+  margin: 0;
   padding: 0;
   list-style: none;
   border-top: 1px solid var(--color-border);
@@ -90,4 +90,16 @@
 
 .action a {
   text-decoration: none;
+}
+
+/* 목록 끝의 숨은 기능 안내. 번호 항목이 아니라 맺음말 */
+.outro {
+  margin: var(--space-6) 0 var(--space-9);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.outro a {
+  margin-left: var(--space-2);
+  white-space: nowrap;
 }
