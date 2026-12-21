@@ -1,4 +1,5 @@
-export type Metric = { label: string; before: string; after: string };
+/** note: 수치 이름 옆 i 아이콘에 hover하거나 포커스하면 보이는 해석 범위 */
+export type Metric = { label: string; before: string; after: string; note?: { label: string; text: string } };
 
 export type CaseSummary = {
   slug: "plotplan" | "chipnsoda" | "miridih";
@@ -10,7 +11,6 @@ export type CaseSummary = {
   description: string;
   metrics?: Metric[];
   tags?: string[];
-  note?: { label: string; text: string };
   /** 같은 사례 안의 장(chapter)으로 연결 */
   anchor?: string;
   linkLabel: string;
@@ -21,7 +21,7 @@ export const caseStudies = {
   plotplan: {
     title: "PlotPlan 에디터 V2",
     published: "2026-10-15",
-    modified: "2026-12-02",
+    modified: "2026-12-21",
     description:
       "D3/SVG 에디터를 React + Konva로 재설계하며 document store와 command 구조, 좌표 계산과 저장 경로를 정리하고 재작성 후 회귀를 측정해 복구한 사례.",
   },
@@ -63,17 +63,17 @@ export const selectedWork: CaseSummary[] = [
     slug: "plotplan",
     anchor: "drawing-recognition",
     index: "02",
-    title: "도면 인식 API 계약 제안",
+    title: "도면 인식 API 명세 제안",
     context: "애자일소다 PlotPlan · 2026.09 ~ 2026.10",
-    headline: "BE API가 정해지기 전 요청, 응답과 진행률 계약을 제안하고 도면 인식 화면 흐름 개발",
+    headline: "BE API가 정해지기 전 요청, 응답과 진행률 명세를 제안하고 도면 인식 화면 흐름 개발",
     summary: [
       "같은 형태의 MSW mock으로 업로드부터 캔버스 반영까지 선개발",
       "인식 좌표와 사용자 배치 좌표를 어디서 갱신할지 BE, AI 담당자와 정리",
-      "확정된 계약으로 연결부를 바꾼 뒤 실서버 테스트에서 나온 저장 409 충돌과 인식 회전 반영 처리",
+      "확정된 명세로 연결부를 바꾼 뒤 실서버 테스트에서 나온 저장 409 충돌과 인식 회전 반영 처리",
     ],
     description: "",
     tags: ["MSW", "WebSocket"],
-    linkLabel: "도면 인식 API 계약 제안",
+    linkLabel: "도면 인식 API 명세 제안",
   },
   {
     slug: "plotplan",
@@ -84,19 +84,25 @@ export const selectedWork: CaseSummary[] = [
     headline: "개발 규칙을 문서와 자동 검사에 함께 반영",
     summary: [
       "각자 통과한 두 브랜치가 합쳐진 develop에서만 빌드가 깨지던 문제를 대상 브랜치에 머지한 결과로 검사하는 MR CI로 차단",
+      "검사가 다시 약 8분으로 늘자 job 로그로 runner 몫과 코드 몫을 나눈 뒤 DOM이 필요 없는 테스트를 node 환경으로 옮겨 CI unit 232초 → 185초",
       "응답 키 변경이 타입 검사와 테스트를 모두 통과해 화면 전체 오류로 이어진 원인을 찾고 zod로 화면이 읽는 필드만 응답 검사",
       "파일 종류별 폴더의 757개 파일을 FSD 레이어로 옮기고 레이어 경계와 순환 import를 ESLint로 차단",
       "FE 3인 팀의 설계와 코드 리뷰, 인턴 교육, 채용 면접",
     ],
     description: "",
     metrics: [
-      { label: "MR 검사 시간 (도입 직후)", before: "약 11분", after: "약 5분" },
+      {
+        label: "MR 검사 시간 (도입 직후)",
+        before: "약 11분",
+        after: "약 5분",
+        note: {
+          label: "해석 범위",
+          text: "도입 직후에 잰 시간. 그 뒤 실행 환경이 느려지고 테스트도 늘어 다시 길어졌기 때문에 계속 이어진 개선으로 보지는 않음. 아래 CI unit 시간은 시점마다 job을 한 번씩만 재서 비교함.",
+        },
+      },
+      { label: "CI unit 테스트 (환경 분리 전후)", before: "232초", after: "185초" },
       { label: "레이어 밖 에디터 코드 import", before: "69곳", after: "0곳" },
     ],
-    note: {
-      label: "해석 범위",
-      text: "MR 검사 시간은 도입 직후 기준. 이후 실행 환경 속도 차이와 테스트 증가로 다시 늘어 지속된 개선으로 보지 않음.",
-    },
     tags: ["GitLab CI", "zod", "ESLint", "FSD", "코드 리뷰"],
     linkLabel: "Frontend Lead 역할",
   },

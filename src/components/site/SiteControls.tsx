@@ -11,7 +11,7 @@ import s from "./site.module.css";
 
 // 디자인 시스템은 실험실 안의 한 항목이라 실험실 메뉴로 표시
 const NAV = [
-  { href: "/#work", label: "사례", match: ["/work/"] },
+  { href: "/#work", label: "풀어 온 문제들", match: ["/work/"] },
   { href: "/#experience", label: "경력", match: [] },
   { href: "/lab/", label: "실험실", match: ["/lab/", "/system/"] },
   { href: "/blog/", label: "블로그", match: ["/blog/"] },

@@ -19,6 +19,10 @@
   gap: var(--space-5);
 }
 
+.metric {
+  position: relative;
+}
+
 .metric dt {
   font-size: var(--text-sm);
   color: var(--color-text-muted);
@@ -81,6 +85,108 @@
   border-left-color: var(--color-caution);
   background: var(--color-caution-soft);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+/* ---------- InfoTip ---------- */
+/* 펼친 본문은 position이 있는 조상(.metric 등)의 너비를 따르도록 .tip에는 position을 두지 않음. 버튼과 본문 사이 틈은 padding이라 포인터가 지나가도 닫히지 않음 */
+.tip {
+  display: inline;
+}
+
+.tipButton {
+  display: inline-grid;
+  place-items: center;
+  /* 아이콘은 14px이고 누를 수 있는 영역은 24px */
+  width: 24px;
+  height: 24px;
+  margin: -5px 0 -5px var(--space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text-muted);
+  vertical-align: middle;
+  cursor: help;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.tipButton:hover,
+.tip:focus-within .tipButton {
+  color: var(--color-text);
+}
+
+.tipButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
+
+.tipBody {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: var(--layer-popover);
+  padding-top: var(--space-1);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 120ms ease,
+    visibility 0s linear 120ms;
+}
+
+.tip:hover .tipBody,
+.tip:focus-within .tipBody {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 120ms ease;
+}
+
+.tipCard {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-float);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+.tipLabel {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tipBody,
+  .tip:hover .tipBody,
+  .tip:focus-within .tipBody,
+  .tipButton {
+    transition: none;
+  }
+}
+
+/* 인쇄본에는 아이콘 대신 펼친 본문 */
+@media print {
+  .tipButton {
+    display: none;
+  }
+
+  .tipBody {
+    position: static;
+    display: block;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .tipCard {
+    box-shadow: none;
+  }
 }
 
 /* ---------- Tag ---------- */

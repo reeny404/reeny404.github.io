@@ -150,28 +150,28 @@ After   CanvasNode → isSelected: boolean
           </p>
         </Chapter>
 
-        <Chapter id="drawing-recognition" index="08 도면 인식" title="API 계약 제안과 화면 흐름 개발">
-          <ChapterTitle>요청, 응답과 진행률 계약을 FE에서 먼저 제안</ChapterTitle>
+        <Chapter id="drawing-recognition" index="08 도면 인식" title="API 명세 제안과 화면 흐름 개발">
+          <ChapterTitle>요청, 응답과 진행률 명세를 FE에서 먼저 제안</ChapterTitle>
           <p className="prose">
             도면 인식 API가 정해지지 않은 상태에서 화면에 필요한 요청, 응답과 WebSocket 진행률 형태를 FE에서 먼저 제안. 같은 형태의 MSW mock으로 파일 업로드, 진행 상태, 인식 결과의 캔버스 반영까지 선개발. 인식 좌표와 사용자 배치 좌표를 어느 계층에서 갱신할지 BE, AI 담당자와 정리.
           </p>
-          <CodeFlow label="선개발 흐름">{`FE 계약 제안 ─ MSW 응답 ─ mock WebSocket 진행률
+          <CodeFlow label="선개발 흐름">{`FE 명세 제안 ─ MSW 응답 ─ mock WebSocket 진행률
                      ↓
             UI 개발과 상태 검증
                      ↓
-          확정된 BE 계약으로 연결부 교체`}</CodeFlow>
+          확정된 BE 명세로 연결부 교체`}</CodeFlow>
           <p className="prose">
             연결부를 바꾼 뒤 실서버 테스트에서 나온 문제 처리. 인식 결과를 반영하면 Battery Limit(BL)이 서버에서 잠기는데, BL을 고치지 않아도 저장 요청이 BL 전체를 보내 409로 막히던 문제를 인식 BL은 저장 요청에서 빼도록 수정. BE가 인식 결과에 장비 회전값을 추가한 뒤에는 AI Auto Placement가 그 방향대로 장비를 놓도록 반영.
           </p>
           <Note label="기여 구분" tone="scope">
-            직접 담당 범위는 계약 제안, mock과 FE 흐름 구현, 좌표 갱신 책임 정리. AI 모델과 BE API 구현은 각 담당자의 작업.
+            직접 담당 범위는 명세 제안, mock과 FE 흐름 구현, 좌표 갱신 책임 정리. AI 모델과 BE API 구현은 각 담당자의 작업.
           </Note>
         </Chapter>
 
         <Chapter id="lead" index="09 Frontend Lead" title="규칙을 검사 가능한 기준으로">
           <ChapterTitle>개발 규칙을 문서와 자동 검사에 함께 반영</ChapterTitle>
           <p className="prose">
-            편집 데이터와 상태 변경, 저장 책임에 대한 팀 개발 규칙 문서화. ESLint에 코드와 의존성 규칙을 반영하고 MSW에서 정의하지 않은 요청을 차단하도록 설정. Playwright E2E 환경 도입. 반복해서 발견된 함정은 에디터 개발 가이드와 AI coding agent용 지침에 기록.
+            편집 데이터와 상태 변경, 저장 책임에 대한 팀 개발 규칙 문서화. ESLint에 코드와 의존성 규칙을 반영하고 MSW에서 정의하지 않은 요청을 차단하도록 설정. Playwright E2E 환경 도입. 반복해서 발견된 함정은 에디터 개발 가이드와 AI coding agent용 지침에 기록. 회의 결정이 함수 이름으로만 이슈에 남아 결정과 다른 화면이 배포된 일을 팀원과 되짚은 뒤 결정에는 기대 결과와 근거를 함께 적는 규칙을 글쓰기 정책과 이슈 착수 절차에 추가.
           </p>
           <ChapterTitle>develop 빌드 깨짐을 MR 단계에서 차단</ChapterTitle>
           <p className="prose">
@@ -197,6 +197,31 @@ After   CanvasNode → isSelected: boolean
             최적화 전 표본이 2개뿐인 도입 직후 비교. 다음 달에는 중앙값이 473초로 다시 늘었고, 같은 설정에서도 실행 환경 속도가 갈리는 현상과 테스트 증가가 원인으로 확인되어 지속된 개선으로 보지 않음.
           </Note>
 
+          <ChapterTitle>다시 느려진 검사를 runner 몫과 코드 몫으로 나누기</ChapterTitle>
+          <p className="prose">
+            도입 뒤 약 4분이던 검사 job이 12월 초 약 8분까지 증가. job 로그를 구간별로 비교하자 코드 변경이 거의 없던 두 구간에서도 unit과 E2E가 같은 비율로 늘었고 단일 스레드인 build만 그대로였음. 늘어난 몫의 절반쯤은 코드가 아니라 runner 쪽으로 판단.
+          </p>
+          <p className="prose">
+            코드 쪽 원인은 FSD 이관 뒤 import가 슬라이스 index를 거치면서 테스트 하나가 읽는 모듈이 늘어난 것. 테스트 수는 19% 늘었는데 테스트 수집 시간은 2.3배. 측정한 안 가운데 파일마다 드는 jsdom 준비(약 0.6초)를 순수 함수 테스트에서 빼는 것이 효과가 커서 .test.ts는 node 환경, .test.tsx는 jsdom 환경으로 분리. 슬라이스 index 범위를 좁히는 구조 작업은 하지 않음.
+          </p>
+          <DataTable
+            caption="verify job 구간별 실행 시간"
+            columns={["시점", "unit 테스트 파일", "unit", "job 전체"]}
+            numeric={[1, 2, 3]}
+            rows={[
+              ["10월 말", "274개", "112초", "약 250초"],
+              ["11월 초", "285개", "176~190초", "약 420초"],
+              ["12월 초", "338개", "232초", "약 489초"],
+              ["환경 분리 뒤", "338개", { value: "185초", result: true }, "438초"],
+            ]}
+          />
+          <Note label="측정 조건">
+            GitLab verify job 로그, 시점마다 job 하나. 같은 날에도 다른 MR의 무거운 job과 겹치면 1.5배 넘게 튀어 한두 job으로 단정하지 않음. 로컬에서 DOM을 쓰지 않는 테스트 169개 묶음은 70초 → 39초.
+          </Note>
+          <Note label="해석 범위" tone="caution">
+            runner 몫은 같은 구간의 단계별 증가 비율로 판단한 추정. 실행 환경이 실제로 받은 CPU 한도는 로그에 남지 않아 확인하지 못함.
+          </Note>
+
           <ChapterTitle>응답 변경을 화면 오류 전에 감지</ChapterTitle>
           <p className="prose">
             대시보드 응답의 키 이름이 바뀌자 타입 검사, 유닛, E2E를 모두 통과한 상태로 화면 전체 오류 발생. 원인은 응답 타입을 단언만 하는 API 호출, FE 타입으로 만든 mock, FE에 전달되지 않은 응답 변경, 해당 화면이 빠진 QA 체크리스트.
@@ -214,7 +239,7 @@ After   CanvasNode → isSelected: boolean
             ]}
           />
           <Note label="해석 범위" tone="caution">
-            도입 시점에 드러낸 불일치이며 운영 장애 건수가 아님. 도입 뒤 한 달 동안 검사가 잡은 실제 응답 불일치는 1건.
+            도입 시점에 드러낸 불일치이며 운영 장애 건수가 아님. 도입 뒤 한 달 동안 검사가 잡은 실제 응답 불일치는 1건. 12월에 BE가 예상하지 않은 null을 보냈을 때는 develop 서버에서 오류로 바로 드러나 고쳤고, release 브랜치에 들어가기 전이라 고객사에는 나가지 않음.
           </Note>
 
           <ChapterTitle>파일 종류별 폴더를 FSD 레이어로 이관</ChapterTitle>
@@ -240,7 +265,7 @@ After   CanvasNode → isSelected: boolean
 
           <ChapterTitle>설계와 리뷰, 교육, 작업 배정</ChapterTitle>
           <p className="prose">
-            본인을 포함한 FE 3인 팀의 설계와 코드 리뷰, 인턴 OJT와 평가, FE 채용 면접 담당. 기능명세와 설계 문서 작성을 교육 과정에 포함. 고객 피드백을 이슈로 구체화해 FE, AI, BE 작업으로 나누고 개발 주기와 우선순위에 따라 일정과 배포 조율.
+            본인을 포함한 FE 3인 팀의 설계와 코드 리뷰, 인턴 OJT와 평가, FE 채용 면접 담당. 기능명세와 설계 문서 작성을 교육 과정에 포함. 고객 피드백을 이슈로 구체화해 FE, AI, BE 작업으로 나누고 개발 주기와 우선순위에 따라 FE 일정 배분. 릴리스마다 주요 테스트 항목과 기능별 develop 반영 현황 공유. 고객사 확인을 기다리는 항목과 결정 기록, 미해결 질문을 저장소 문서로 두고 매주 회의록, 메일과 대조.
           </p>
         </Chapter>
 
@@ -255,8 +280,8 @@ After   CanvasNode → isSelected: boolean
         </Chapter>
 
         <Pager
-          prev={{ href: "/#work", label: "전체 사례", dir: "처음으로" }}
-          next={{ href: "/work/chipnsoda/", label: "ChipNSoDA 실시간 작업 상태", dir: "다음 사례" }}
+          prev={{ href: "/#work", label: "풀어 온 문제들", dir: "처음으로" }}
+          next={{ href: "/work/chipnsoda/", label: "ChipNSoDA 실시간 작업 상태", dir: "다음 문제" }}
         />
       </CaseBody>
     </>

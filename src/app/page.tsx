@@ -50,8 +50,8 @@ export default function Home() {
         <div className="container">
           <header className={s.sectionHead} data-reveal>
             <Eyebrow>Case Studies</Eyebrow>
-            <h2 id="work-title">사례</h2>
-            <p>원인과 판단에 더해 직접 맡은 범위와 수치를 잰 조건도 함께 적었습니다.</p>
+            <h2 id="work-title">풀어 온 문제들</h2>
+            <p>회사에서 맡았던 문제와 그 원인, 내린 판단, 바뀐 결과를 프로젝트별로 정리했습니다.</p>
           </header>
 
           <ol className={s.workList}>
@@ -87,11 +87,6 @@ export default function Home() {
                   <div className={s.workSide}>
                     {w.metrics && <MetricList items={w.metrics} />}
                     {w.tags && <TagList items={w.tags} label="사용 기술" />}
-                    {w.note && (
-                      <Note label={w.note.label} tone="caution">
-                        {w.note.text}
-                      </Note>
-                    )}
                   </div>
                 </li>
               );
