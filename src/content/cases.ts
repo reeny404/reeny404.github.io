@@ -97,7 +97,7 @@ export const selectedWork: CaseSummary[] = [
         after: "약 5분",
         note: {
           label: "해석 범위",
-          text: "MR 검사 시간은 도입 직후 기준. 이후 실행 환경 속도 차이와 테스트 증가로 다시 늘어 지속된 개선으로 보지 않음. unit 시간은 시점마다 job 하나씩 비교한 값.",
+          text: "도입 직후에 잰 시간. 그 뒤 실행 환경이 느려지고 테스트도 늘어 다시 길어졌기 때문에 계속 이어진 개선으로 보지는 않음. 아래 CI unit 시간은 시점마다 job을 한 번씩만 재서 비교함.",
         },
       },
       { label: "CI unit 테스트 (환경 분리 전후)", before: "232초", after: "185초" },
