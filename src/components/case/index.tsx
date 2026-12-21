@@ -71,7 +71,7 @@ export function ChapterTitle({ children }: { children: ReactNode }) {
 
 export function Pager({ prev, next }: { prev: { href: string; label: string; dir: string }; next: { href: string; label: string; dir: string } }) {
   return (
-    <nav className={`${s.pager} no-print`} aria-label="사례 이동" data-reveal>
+    <nav className={`${s.pager} no-print`} aria-label="다른 문제로 이동" data-reveal>
       <Link href={prev.href}>
         <span className={s.pagerDir}>
           <span className={s.pagerArrow} aria-hidden="true">←</span> {prev.dir}

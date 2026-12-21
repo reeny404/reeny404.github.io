@@ -64,8 +64,8 @@ WebSocket 실시간 데이터 ────┘`}</CodeFlow>
         </Chapter>
 
         <Pager
-          prev={{ href: "/work/plotplan/", label: "PlotPlan 에디터 V2", dir: "이전 사례" }}
-          next={{ href: "/work/miridih/", label: "미리캔버스 저장과 결제 안정화", dir: "다음 사례" }}
+          prev={{ href: "/work/plotplan/", label: "PlotPlan 에디터 V2", dir: "이전 문제" }}
+          next={{ href: "/work/miridih/", label: "미리캔버스 저장과 결제 안정화", dir: "다음 문제" }}
         />
       </CaseBody>
     </>

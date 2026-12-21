@@ -12,7 +12,7 @@ export function JsonLd({ data }: { data: object }) {
 
 const author = { "@type": "Person", name: site.name, alternateName: site.nameEn, url: site.url };
 
-/** 사례 페이지: 글(Article)과 홈 > 사례 > 제목 경로(BreadcrumbList) */
+/** 사례 페이지: 글(Article)과 홈 > 풀어 온 문제들 > 제목 경로(BreadcrumbList) */
 export function caseJsonLd(slug: CaseSlug) {
   const { title, description, published, modified } = caseStudies[slug];
   const url = `${site.url}/work/${slug}/`;
@@ -35,7 +35,7 @@ export function caseJsonLd(slug: CaseSlug) {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "홈", item: `${site.url}/` },
-          { "@type": "ListItem", position: 2, name: "사례", item: `${site.url}/#work` },
+          { "@type": "ListItem", position: 2, name: "풀어 온 문제들", item: `${site.url}/#work` },
           { "@type": "ListItem", position: 3, name: title, item: url },
         ],
       },

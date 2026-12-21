@@ -280,8 +280,8 @@ After   CanvasNode → isSelected: boolean
         </Chapter>
 
         <Pager
-          prev={{ href: "/#work", label: "전체 사례", dir: "처음으로" }}
-          next={{ href: "/work/chipnsoda/", label: "ChipNSoDA 실시간 작업 상태", dir: "다음 사례" }}
+          prev={{ href: "/#work", label: "풀어 온 문제들", dir: "처음으로" }}
+          next={{ href: "/work/chipnsoda/", label: "ChipNSoDA 실시간 작업 상태", dir: "다음 문제" }}
         />
       </CaseBody>
     </>

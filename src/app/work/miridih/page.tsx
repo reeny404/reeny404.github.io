@@ -69,7 +69,7 @@ export default function MiridihPage() {
         </Chapter>
 
         <Pager
-          prev={{ href: "/work/chipnsoda/", label: "ChipNSoDA 실시간 작업 상태", dir: "이전 사례" }}
+          prev={{ href: "/work/chipnsoda/", label: "ChipNSoDA 실시간 작업 상태", dir: "이전 문제" }}
           next={{ href: "/system/", label: "이 사이트의 디자인 시스템", dir: "다음으로" }}
         />
       </CaseBody>
